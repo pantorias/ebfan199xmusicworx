@@ -5,36 +5,45 @@
 
   const original = text.textContent;
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%?@/\\[]{}<>:;=+-*';
-  // Combining marks let glyphs grow jagged tendrils without changing the
-  // advance width of the underlying monospace letter.
-  const above = ['\u0300','\u0301','\u0302','\u0304','\u0307','\u0308','\u030C','\u0311','\u033D','\u0342','\u0344'];
-  const below = ['\u0316','\u0317','\u031C','\u0323','\u0324','\u0325','\u0329','\u032B','\u032D','\u0330','\u0331','\u0347','\u0359'];
-  const overlay = ['\u0334','\u0335','\u0336','\u0337','\u0338'];
+  // Stacked Unicode combining diacritics (Zalgo-style).
+  const above = [...'\u0300\u0301\u0302\u0303\u0304\u0305\u0306\u0307\u0308\u0309\u030A\u030B\u030C\u030D\u030E\u030F\u0310\u0311\u0312\u0313\u0314\u031A\u033D\u033E\u033F\u0342\u0343\u0344\u0346\u034A\u034B\u034C\u0350\u0351\u0352\u0357\u035B\u0363'];
+  const below = [...'\u0316\u0317\u0318\u0319\u031C\u031D\u031E\u031F\u0320\u0323\u0324\u0325\u0326\u0327\u0328\u0329\u032A\u032B\u032C\u032D\u032E\u032F\u0330\u0331\u0332\u0333\u0339\u033A\u033B\u033C\u0345\u0347\u0348\u0349\u034D\u034E\u0353\u0354\u0355\u0356\u0359\u035A'];
+  const overlay = [...'\u0334\u0335\u0336\u0337\u0338'];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Adjust the overall effect here.
   const settings = {
-    tick: 45,              // milliseconds between stream updates
-    scramble: 145,         // milliseconds between title substitutions
-    maxRows: 10,           // maximum travel in glyph rows (~155px at 16px)
-    rowSpacing: 1.04,      // units of the title's font size
-    minStep: 90,           // minimum time per traveling glyph
-    maxStep: 225,
-    corruptionChance: .28 // chance that a title letter grows combining marks
+    tick: 50,
+    scramble: 150,
+    maxRows: 15,           // overlapping diacritic stacks, not rows of letters
+    rowSpacing: .63,       // em: small values produce compressed tendrils
+    corruptionChance: .50, // probability of stacked marks on the core glyph
+    minGrow: 850,
+    maxGrow: 2350,
+    fadePower: 1.6        // higher = stronger attenuation toward the outer ends
   };
+
   const random = (lo, hi) => lo + Math.random() * (hi - lo);
   const randint = (lo, hi) => Math.floor(random(lo, hi + 1));
   const pick = a => a[randint(0, a.length - 1)];
   const glyph = () => pick(alphabet);
-  const marks = (pool, count) => Array.from({length: count}, () => pick(pool)).join('');
+  const marks = (pool, count) => Array.from({length:count}, () => pick(pool)).join('');
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
-  function corrupted(base, direction, strong = false) {
-    const count = strong ? randint(5, 9) : randint(1, 4);
+  function zalgo(base, direction, intensity) {
     const primary = direction < 0 ? above : below;
     const secondary = direction < 0 ? below : above;
-    return base + (Math.random() < .6 ? pick(overlay) : '') +
-      marks(primary, count) +
-      marks(secondary, randint(0, strong ? 3 : 1));
+    return base + (Math.random() < .72 ? pick(overlay) : '') +
+      marks(primary, intensity) + marks(secondary, randint(1, 3));
+  }
+
+  // A nonbreaking space anchors each cluster of marks but leaves no visible
+  // alphanumeric base. Successive clusters overlap to form a dense strand.
+  function cluster(direction) {
+    const primary = direction < 0 ? above : below;
+    const secondary = direction < 0 ? below : above;
+    return '\u00a0' + marks(primary, randint(2, 5)) +
+      marks(secondary, randint(0, 2)) +
+      (Math.random() < .34 ? pick(overlay) : '');
   }
 
   const columns = [];
@@ -46,18 +55,17 @@
   };
 
   function resetStream(stream, start) {
-    stream.step = random(settings.minStep, settings.maxStep);
-    stream.distance = randint(5, settings.maxRows);
-    stream.tail = randint(3, 7);
-    stream.brightness = random(.57, .92);
+    stream.distance = randint(7, settings.maxRows);
+    stream.grow = random(settings.minGrow, settings.maxGrow);
+    stream.hold = random(220, 750);
+    stream.recede = random(600, 1450);
+    stream.strength = random(.57, .94);
+    stream.pause = random(170, 1050);
     stream.start = start;
-    stream.pause = random(280, 1250);
-    stream.burst = Math.random() < .27;
-    stream.lastHead = -1;
-    stream.cells.forEach((cell) => {
+    stream.lastMutation = start;
+    stream.cells.forEach(cell => {
       cell.style.opacity = '0';
-      cell.classList.remove('head');
-      cell.textContent = '';
+      cell.textContent = cluster(stream.direction);
     });
   }
 
@@ -70,7 +78,7 @@
       cells.push(cell);
     }
     const stream = {direction, cells};
-    resetStream(stream, now - random(0, 1400));
+    resetStream(stream, now - random(150, 1600));
     streams.push(stream);
   }
 
@@ -83,7 +91,6 @@
     column.append(core);
     columns.push({column, core, char, bias: i % 2 === 0 ? -1 : 1});
     if (char !== ' ') {
-      // Alternate the dominant direction; several columns travel both ways.
       if (i % 6 !== 4) addStream(column, i % 2 === 0 ? -1 : 1, now);
       if (i % 5 === 1 || i % 7 === 3) addStream(column, i % 2 === 0 ? 1 : -1, now);
     }
@@ -93,35 +100,37 @@
   function drawStream(stream, now) {
     const age = now - stream.start;
     if (age < 0) return;
-    const head = Math.floor(age / stream.step) + 1;
-    if (head > stream.distance + stream.tail) {
+    const end = stream.grow + stream.hold + stream.recede;
+    if (age >= end) {
       resetStream(stream, now + stream.pause);
       return;
     }
-    if (head === stream.lastHead) return;
-    stream.lastHead = head;
 
-    for (let i = 0; i < stream.cells.length; i++) {
-      const cell = stream.cells[i];
-      const row = i + 1;
-      const lag = head - row;
-      const visible = row <= stream.distance && lag >= 0 && lag < stream.tail;
-      if (!visible) {
-        cell.style.opacity = '0';
-        cell.classList.remove('head');
-        continue;
-      }
-      if (!cell.textContent || lag === 0) {
-        const base = glyph();
-        // The diacritics travel with occasional glyphs, then fade with the tail.
-        cell.textContent = Math.random() < (stream.burst ? .44 : .10)
-          ? corrupted(base, stream.direction, stream.burst && lag === 0)
-          : base;
-      }
-      const fade = Math.pow(1 - lag / stream.tail, 1.7);
-      cell.style.opacity = (stream.brightness * fade).toFixed(2);
-      cell.classList.toggle('head', lag === 0);
+    // The strand remains anchored at its original letter: it grows, hangs,
+    // and retracts. There is never a bright detached leading character.
+    let extent;
+    if (age < stream.grow) {
+      extent = stream.distance * age / stream.grow;
+    } else if (age < stream.grow + stream.hold) {
+      extent = stream.distance;
+    } else {
+      extent = stream.distance * (1 - (age - stream.grow - stream.hold) / stream.recede);
     }
+
+    const mutate = now - stream.lastMutation > 165;
+    for (let i = 0; i < stream.cells.length; i++) {
+      const row = i + 1;
+      const cell = stream.cells[i];
+      const edge = clamp((extent - row + 1) / 1.6, 0, 1);
+      const fraction = (row - 1) / Math.max(1, extent);
+      const attenuation = Math.pow(clamp(1 - fraction, 0, 1), settings.fadePower);
+      // Maximum saturation/opacity is at the root, fading into transparent tips.
+      cell.style.opacity = (stream.strength * edge * attenuation).toFixed(3);
+      if (mutate && edge > 0 && Math.random() < .26) {
+        cell.textContent = cluster(stream.direction);
+      }
+    }
+    if (mutate) stream.lastMutation = now;
   }
 
   let lastScramble = -Infinity;
@@ -140,23 +149,22 @@
       return;
     }
     if (reduced) {
-      streams.forEach(s => resetStream(s, time - random(0, 900)));
+      streams.forEach(s => resetStream(s, time - random(0, 1000)));
       reduced = false;
     }
     if (time - lastScramble >= settings.scramble) {
       columns.forEach(({core, char, bias}) => {
         if (char === ' ') return;
         const base = Math.random() < .62 ? glyph() : char;
-        const direction = Math.random() < .78 ? bias : -bias;
+        const direction = Math.random() < .75 ? bias : -bias;
         core.textContent = Math.random() < settings.corruptionChance
-          ? corrupted(base, direction, Math.random() < .10)
+          ? zalgo(base, direction, Math.random() < .14 ? randint(11, 16) : randint(3, 9))
           : base;
       });
       lastScramble = time;
     }
     streams.forEach(s => drawStream(s, time));
   }
-
   update();
   setInterval(update, settings.tick);
   motion.addEventListener('change', update);

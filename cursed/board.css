@@ -53,10 +53,10 @@
   top: 0;
   display: block;
   width: 1ch;
-  height: 1em;
-  line-height: 1;
+  height: .70em;
+  line-height: .62;
   font-weight: normal;
-  font-size: .91em;
+  font-size: .88em;
   text-align: center;
   text-shadow: none;
   white-space: nowrap;
@@ -65,15 +65,11 @@
   z-index: 0;
   transform: translateY(var(--offset));
   opacity: 0;
-  /* Short fade softens the digital stepping without making it float. */
-  transition: opacity 95ms linear;
+  /* Neighboring stacks overlap; opacity follows their distance from the title. */
+  transition: opacity 120ms linear;
 }
-.cursed-board .cursed-cell.up { color: #9480a5; }
-.cursed-board .cursed-cell.down { color: #77958d; }
-.cursed-board .cursed-cell.head {
-  color: #c9d2c5;
-  text-shadow: 0 0 3px #a3b7aa66;
-}
+.cursed-board .cursed-cell.up { color: #b07cba; }
+.cursed-board .cursed-cell.down { color: #73aa9b; }
 .cursed-board .cursed-description { color: #77737d; }
 .cursed-board .forum_read { background-blend-mode: luminosity; }
 @keyframes cursed-twitch {
