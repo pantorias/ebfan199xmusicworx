@@ -1,0 +1,31 @@
+/* Scoped to the anomalous board; original theme remains untouched. */
+.cursed-board .cursed-link {
+  position: relative; display: inline-block; isolation: isolate;
+  font-family: 'Courier New', monospace !important;
+  color: #a5a3b0 !important; white-space: nowrap;
+  text-shadow: 1px 0 #645269, -1px 0 #47636b;
+}
+.cursed-board .cursed-link:hover { color: #d9d5ce !important; }
+.cursed-board .cursed-text { display: inline-block; animation: cursed-jitter .42s steps(1,end) infinite; }
+.cursed-board .cursed-trail {
+  position: absolute; left: 0; top: 0; pointer-events: none;
+  color: #8b8093; opacity: 0; animation: cursed-rise 1.8s linear infinite;
+}
+.cursed-board .cursed-trail.second { animation-delay: -.9s; color: #65777c; }
+.cursed-board .cursed-description { color: #77737d; }
+.cursed-board .forum_read { background-blend-mode: luminosity; }
+@keyframes cursed-jitter {
+  0%, 55%, 100% { transform: translate(0,0); }
+  20% { transform: translate(1px,-1px); }
+  35% { transform: translate(-1px,1px); }
+  75% { transform: translate(2px,0); }
+}
+@keyframes cursed-rise {
+  0% { opacity: .28; transform: translate(0,0); }
+  45% { opacity: .15; }
+  100% { opacity: 0; transform: translate(2px,-25px) scaleY(1.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursed-board .cursed-text { animation: none; }
+  .cursed-board .cursed-trail { display: none; }
+}
