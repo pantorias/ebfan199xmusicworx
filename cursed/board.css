@@ -1,7 +1,7 @@
-/* Only the anomalous board is affected. */
+/* The corruption is attached to the original board link. */
 .cursed-board {
   position: relative;
-  z-index: 3;
+  z-index: 4;
   overflow: visible !important;
 }
 .cursed-board .inner,
@@ -13,71 +13,79 @@
   overflow: visible !important;
 }
 .cursed-board .cursed-link {
-  position: relative;
   display: inline-block;
+  position: relative;
+  z-index: 2;
+  white-space: nowrap;
   font-family: 'Courier New', monospace !important;
   color: #a5a3b0 !important;
-  white-space: nowrap;
-  text-shadow: 1px 0 #645269, -1px 0 #47636b;
-  z-index: 2;
-}
-.cursed-board .cursed-link:hover {
-  color: #d9d5ce !important;
 }
 .cursed-board .cursed-text {
   display: inline-block;
   position: relative;
   overflow: visible;
-}
-.cursed-board .cursed-letter {
-  display: inline-block;
-  position: relative;
-  width: 1ch;
-  vertical-align: baseline;
-  line-height: 1.2;
-  overflow: visible;
-}
-.cursed-board .cursed-glyph {
-  position: relative;
-  display: inline-block;
-  width: 1ch;
-  z-index: 1;
-  line-height: inherit;
-  /* A slight, infrequent displacement instead of continuous shaking. */
-  animation: cursed-twitch 3.2s steps(1,end) infinite;
-  animation-delay: var(--twitch-offset, 0s);
-}
-.cursed-board .cursed-cell {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: block;
-  width: 1ch;
-  height: .70em;
-  line-height: .62;
-  font-weight: normal;
-  font-size: .88em;
-  text-align: center;
-  text-shadow: none;
   white-space: nowrap;
+}
+.cursed-board .cursed-core {
+  position: relative;
+  display: inline-block;
+  z-index: 2;
+  color: #c0b3bf;
+  text-shadow: 1px 0 #463b46, -1px 0 #353b38, 0 0 4px #070507;
+}
+.cursed-board .cursed-link:hover .cursed-core {
+  color: #e1d5d6;
+}
+.cursed-board .cursed-core::before {
+  content: "";
+  position: absolute;
+  inset: -4px -9px;
+  border-radius: 41% 52% 44% 48%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #070407dd 25%, #0e080e77 58%, transparent 78%);
+  pointer-events: none;
+}
+.cursed-board .cursed-tendrils {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: none !important;
+  z-index: 1;
+  display: block;
   pointer-events: none;
   user-select: none;
-  z-index: 0;
-  transform: translateY(var(--offset));
-  opacity: 0;
-  /* Neighboring stacks overlap; opacity follows their distance from the title. */
-  transition: opacity 120ms linear;
 }
-.cursed-board .cursed-cell.up { color: #b07cba; }
-.cursed-board .cursed-cell.down { color: #73aa9b; }
+.cursed-board .cursed-scab {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 84px;
+  transform: translateY(-50%);
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+  color: #ad8f9f;
+  opacity: .72;
+  text-shadow: none;
+  mask-image: linear-gradient(to bottom,transparent, #000 25%, #000 75%,transparent);
+}
+.cursed-board .cursed-scab-glyph {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) scaleY(.95);
+  display: block;
+  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: visible;
+  font-weight: inherit;
+}
 .cursed-board .cursed-description { color: #77737d; }
 .cursed-board .forum_read { background-blend-mode: luminosity; }
-@keyframes cursed-twitch {
-  0%, 75%, 80%, 100% { transform: translate(0, 0); }
-  76% { transform: translate(.5px, -.5px); }
-  78% { transform: translate(-.5px, 0); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .cursed-board .cursed-glyph { animation: none; }
-  .cursed-board .cursed-cell { display: none; transition: none; }
+  .cursed-board .cursed-tendrils, .cursed-board .cursed-scab { display: none; }
 }
