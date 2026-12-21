@@ -229,3 +229,51 @@ body[data-rift-stage="4"] .rift-exit {
   }
   .rift-strip, .rift-artifact { display: none !important; }
 }
+
+/* Independent banner artwork for each recursive stage. */
+body[data-rift-stage="1"] .headerbar {
+  background-image: url("./banners/stage-1.png") !important;
+}
+body[data-rift-stage="2"] .headerbar {
+  background-image: url("./banners/stage-2.png") !important;
+}
+body[data-rift-stage="3"] .headerbar {
+  background-image: url("./banners/stage-3.png") !important;
+}
+
+
+/* The stacked Unicode marks use exactly the same corruption pigment
+   as the link and the rasterized diacritic vines. */
+body .cursed-board .cursed-scab {
+  color: var(--rift-link, #31639c);
+}
+body .cursed-board .cursed-core {
+  text-shadow: 1px 0 var(--rift-link, #31639c), -1px 0 #070507, 0 0 4px #070507;
+}
+
+/* The board index on the far side of the story: a separate static page,
+   no live links to the archive and no active visual corruption. */
+html[data-rift-stage="5"], html:has(body[data-rift-stage="5"]) {
+  background-image: url("./backgrounds/stage-5.png") !important;
+}
+body[data-rift-stage="5"] .headerbar {
+  background-image: url("./banners/stage-5.png") !important;
+}
+body[data-rift-stage="5"] .rift-empty-index {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  padding: 1em;
+  box-sizing: border-box;
+  text-align: center;
+  color: #8d8583;
+  font: 13px 'Courier New', monospace;
+}
+body[data-rift-stage="5"] .online-list,
+body[data-rift-stage="5"] .statistics {
+  margin-top: 15px;
+}
+body[data-rift-stage="5"] .online-list p,
+body[data-rift-stage="5"] .statistics p {
+  color: #b5acaa;
+}

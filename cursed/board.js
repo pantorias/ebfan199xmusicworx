@@ -4,16 +4,27 @@
   if (!text) return;
   const original = text.textContent;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const stage=Math.max(0,Math.min(3,Number(document.body?.dataset.riftStage)||0));
+  const growth=[0,.34,.7,1][stage];
+  const energyBaseline=[0,.19,.39,.59][stage];
+  let agitation=0;
+  const sharedStyle=document.body?.style;
+  function readCorruption() {
+    const energy=Number(sharedStyle?.getPropertyValue('--rift-energy')||0);
+    agitation=Math.max(0,Math.min(1,(energy-energyBaseline)/(1-energyBaseline)));
+    return sharedStyle?.getPropertyValue('--rift-link').trim() || '#31639c';
+  }
   const settings = {
-    reach: 195,          // maximum principal tendril reach, px
-    margin: 85,          // room on each side for sideways growth
-    marksPerRoot: [125, 210],
-    branchMarks: [52, 85],
-    frameMs: 34,
+    reach: [195,286,395,515][stage],
+    margin: [106,174,245,325][stage],
+    marksPerRoot: [125+stage*18, 210+stage*23],
+    branchMarks: [52+stage*8, 85+stage*10],
+    frameMs: stage>=2?45:34,
     scrambleMs: 110,     // timing of the Minecraft-like title substitution
     scrambleChance: .64,
-    // Restrained, diseased tones rather than the bright Matrix palette.
-    colors: ['#c69aae', '#a6ba9f', '#bd9bb9', '#c3afa0', '#aa8da9']
+    // Render alpha masks once. Tint the whole canvas with --rift-link,
+    // so the real glyphs, stacked marks and vines share precisely one hue.
+    colors: ['#ffffff']
   };
 
   const above = [...'\u0300\u0301\u0302\u0303\u0304\u0305\u0306\u0307\u0308\u0309\u030A\u030B\u030C\u030D\u030E\u030F\u0310\u0311\u0312\u0313\u0314\u033D\u033E\u033F\u0342\u0343\u0344\u0346\u034A\u034B\u034C\u0350\u0351\u0352\u0357\u035B'];
@@ -120,19 +131,23 @@
     const colorIndex=randint(0, atlas.length-1);
     const stem = {
       i,direction,colorIndex,phase:random(0,TAU),
-      bend:random(-42,42), sway:random(11,28), ripple:random(3,12),
-      rate:random(.30,.73), baseLength:settings.reach*random(short?.26:.56,short?.53:1),
+      bend:random(-42,42)*(1+growth*2.45),
+      sway:random(11,28)*(1+growth*1.65),
+      ripple:random(3,12)*(1+growth*2.1),
+      wander:random(-1,1), kink:random(2,9),
+      rate:random(.30,.73)*(1+growth*.45), baseLength:settings.reach*random(short?.26:.56,short?.53:1),
       ink:random(.84,1), marks:makeMarks(randint(...settings.marksPerRoot),colorIndex),
       branches:[]
     };
-    if (!short && Math.random() < .78) {
-      const count=randint(1,2);
+    if (!short && Math.random() < .78+growth*.18) {
+      const count=randint(1,stage===0?2:stage===1?3:4);
       for(let b=0;b<count;b++) {
         stem.branches.push({
-          at:random(.30,.70),
-          bend:pick([-1,1])*random(12,38),
-          length:random(18,54),
+          at:random(.24,.80),
+          bend:pick([-1,1])*random(12,38)*(1+growth*1.95),
+          length:random(18,54)*(1+growth*1.7),
           phase:random(0,TAU),
+          curl:random(-1,1),
           marks:makeMarks(randint(...settings.branchMarks),colorIndex)
         });
       }
@@ -157,8 +172,8 @@
     coreWidth=box.width;
     fontSize=parseFloat(getComputedStyle(core).fontSize)||16;
     w=Math.ceil(coreWidth+settings.margin*2);
-    h=Math.ceil((settings.reach+85)*2);
-    dpr=Math.min(2,window.devicePixelRatio||1);
+    h=Math.ceil((settings.reach*1.19+85+growth*115)*2);
+    dpr=Math.min(stage>=2?1.5:2,window.devicePixelRatio||1);
     canvas.style.width=w+'px'; canvas.style.height=h+'px';
     canvas.width=Math.ceil(w*dpr); canvas.height=Math.ceil(h*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -170,15 +185,20 @@
   function stemLength(s,t) {
     // Continuous breathing; never drop the whole strand to zero.
     const breath=.76+.19*Math.sin(t*s.rate+s.phase)+.08*Math.sin(t*s.rate*.51+s.phase*2);
-    return s.baseLength*clamp(breath,.48,1.06);
+    return s.baseLength*clamp(breath,.45,1.06)*(1+agitation*.15);
   }
   function point(s,f,t,length) {
     const ft=Math.pow(f,1.13);
-    const wave=Math.sin(f*5.1+s.phase+t*s.rate*.64)-Math.sin(s.phase+t*s.rate*.64);
-    const secondary=Math.sin(f*12+s.phase*1.7-t*.31)-Math.sin(s.phase*1.7-t*.31);
+    const wave=Math.sin(f*(5.1+growth*4.5)+s.phase+t*s.rate*.64)-Math.sin(s.phase+t*s.rate*.64);
+    const secondary=Math.sin(f*(12+growth*5.4)+s.phase*1.7-t*.31)-Math.sin(s.phase*1.7-t*.31);
+    // Irregular ivy-like coils, independent of the title's glyph substitution.
+    const vine=ft*(growth*.85+agitation*.28)*(
+      Math.sin(f*(9+s.kink)+s.phase+t*.42)*s.wander*29+
+      Math.sin(f*19+s.phase*2.1)*9
+    );
     return [
-      rootAt(s.i)+ft*(s.bend+s.sway*wave*.58)+f*f*s.ripple*secondary*.42,
-      rootY+s.direction*(length*f+2.1*Math.sin(f*7+s.phase+t*.48)*f)
+      rootAt(s.i)+ft*(s.bend+s.sway*wave*.58)+f*f*s.ripple*secondary*.42+vine,
+      rootY+s.direction*(length*f+(2.1+growth*7)*Math.sin(f*7+s.phase+t*.48)*f)
     ];
   }
 
@@ -204,11 +224,11 @@
     }
     for(const b of s.branches) {
       const [bx,by]=point(s,b.at,t,length);
-      const len=b.length*(.72+.20*Math.sin(t*.55+b.phase));
+      const len=b.length*(.72+.20*Math.sin(t*(.55+growth*.25)+b.phase));
       for(const m of b.marks) {
         const f=m.f;
-        const x=bx+b.bend*f*f+Math.sin(f*7+t*.45+b.phase)*4*f+m.skew*(1-f)*1.7;
-        const y=by+s.direction*(len*f)+Math.sin(f*4+b.phase)*3*f;
+        const x=bx+b.bend*f*f+Math.sin(f*(7+growth*5)+t*.45+b.phase)*(4+growth*15)*f+m.skew*(1-f)*1.7+growth*b.curl*Math.sin(f*4.8)*len*.23;
+        const y=by+s.direction*(len*f)+Math.sin(f*4+b.phase)*(3+growth*8)*f;
         const a=s.ink*.79*m.ink*Math.pow((1-f)*(1-b.at),.85);
         stamp(m.sprite,x,y,m.size*(.46+.47*(1-f)),m.tilt+b.bend/90,a);
       }
@@ -216,6 +236,7 @@
   }
 
   function render(t) {
+    const tone=readCorruption();
     ctx.clearRect(0,0,w,h);
     for(const s of stems) drawStem(s,t);
 
@@ -226,6 +247,10 @@
         m.size,m.phase*.07, m.alpha*(.86+.14*Math.sin(t*.65+m.phase)));
     }
     ctx.globalAlpha=1;
+    ctx.globalCompositeOperation='source-in';
+    ctx.fillStyle=tone;
+    ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation='source-over';
   }
 
   // Only the title's monospace glyphs change. Root positions, mark sprites,
@@ -275,8 +300,14 @@
   const stage = Number(body.dataset.riftStage || 0);
   if (!link && !stage) return;
   if(stage) document.documentElement.dataset.riftStage=String(stage);
-  // The final page is still; its texture is set in CSS.
-  if(stage===4) return;
+  // Preserve the artist's existing narrative HTML. Only change its return
+  // destination, so the visitor emerges at the now-abandoned board.
+  if(stage===4) {
+    const exit=document.querySelector('a.rift-exit');
+    if(exit) exit.setAttribute('href','abandoned.html');
+    return;
+  }
+  if(stage===5) return;
   body.classList.add('rift-enabled');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
@@ -357,7 +388,15 @@
     style.setProperty('--rift-energy',e.toFixed(3));
     style.setProperty('--rift-pane',mix([203,195,156],[124,49,55],e*(stage===0?.32:.65)));
     style.setProperty('--rift-edge',mix([107,99,72],[130,28,39],e*.94));
-    style.setProperty('--rift-link',mix([49,99,156],[179,47,58],e));
+    // A bruise-dark intermediate hue avoids lingering in lilac/purple.
+    // Each recursive stage starts substantially closer to dried blood red.
+    const floor=[0,.40,.76,.96][stage]||0;
+    const pTone=clamp((e-base)/(1-base),0,1);
+    const tone=floor+(1-floor)*pTone;
+    const pigment=tone<.43
+      ?mix([49,99,156],[112,32,44],tone/.43)
+      :mix([112,32,44],[191,23,35],(tone-.43)/.57);
+    style.setProperty('--rift-link',pigment);
     style.setProperty('--rift-tint',(e*(stage===0?.45:.68)).toFixed(3));
     style.setProperty('--rift-ghost',(e*(stage===4?.13:.54)).toFixed(3));
     style.setProperty('--rift-title-shadow','rgba(160,41,52,'+(e*.70).toFixed(3)+')');
