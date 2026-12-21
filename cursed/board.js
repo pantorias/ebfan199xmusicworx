@@ -267,13 +267,16 @@
   requestAnimationFrame(frame);
 })();
 
-/* proximity and recursive erosion */
+/* Proximity corruption and hard digital dropouts. */
 (() => {
   const body = document.body;
   const link = document.querySelector('.cursed-link');
   if (!body) return;
   const stage = Number(body.dataset.riftStage || 0);
   if (!link && !stage) return;
+  if(stage) document.documentElement.dataset.riftStage=String(stage);
+  // The final page is still; its texture is set in CSS.
+  if(stage===4) return;
   body.classList.add('rift-enabled');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
@@ -284,7 +287,7 @@
   let pointer = null, focus = false, hold = 0;
   let last = performance.now(), lastTear = 0, burst = 0, noise = 0;
   let nextTear = last+600;
-  const strips = [];
+  const strips = [], artifacts = [];
   const veil = document.createElement('div');
   veil.className = 'rift-veil';
   veil.setAttribute('aria-hidden','true');
@@ -295,6 +298,32 @@
     el.setAttribute('aria-hidden','true');
     body.append(el); strips.push(el);
   }
+
+  // A few detached, hard-edged dead pixels. Never intercept pointer input.
+  for(let i=0;i<4;i++) {
+    const el=document.createElement('div');
+    el.className='rift-artifact';
+    el.setAttribute('aria-hidden','true');
+    body.append(el); artifacts.push(el);
+  }
+  const snap = n => Math.round(n/4)*4;
+  function deadPixels(anchor,intensity) {
+    if(reduced.matches) return;
+    const count=intensity>.65?3:2;
+    artifacts.forEach((el,i)=>{
+      if(i>=count) { el.hidden=true; return; }
+      const width=snap(12+Math.random()*(i===0?84:38)*intensity);
+      const height=snap(8+Math.random()*(i===0?28:20));
+      const x=snap(clamp(anchor.left+(Math.random()-.5)*Math.max(110,anchor.width+180),0,Math.max(0,innerWidth-width)));
+      const y=snap(clamp(anchor.top+(Math.random()-.5)*Math.max(64,Math.min(220,anchor.height+84)),0,Math.max(0,innerHeight-height)));
+      el.style.left=x+'px';el.style.top=y+'px';
+      el.style.width=width+'px';el.style.height=height+'px';
+      el.textContent=i===0?'■■■':'';
+      el.hidden=false;
+    });
+  }
+  function clearPixels() {artifacts.forEach(el=>{el.hidden=true;});}
+  clearPixels();
 
   // Distance from the actual title; nothing physically moves its hit area.
   function distance(p,r) {
@@ -321,9 +350,10 @@
 
   function writeState(now,p) {
     const style=body.style;
-    const e=energy;
+    // Quantize visual intensity: the page falls into discrete fault states.
+    const e=Math.round(energy*12)/12;
     const gentle=reduced.matches;
-    const shift=(stage===4||gentle) ? 0 : (Math.sin(now*.0016)*1.1+noise*burst*2.5)*e;
+    const shift=gentle||burst<.16 ? 0 : Math.round(noise*e*8);
     style.setProperty('--rift-energy',e.toFixed(3));
     style.setProperty('--rift-pane',mix([203,195,156],[124,49,55],e*(stage===0?.32:.65)));
     style.setProperty('--rift-edge',mix([107,99,72],[130,28,39],e*.94));
@@ -333,7 +363,7 @@
     style.setProperty('--rift-title-shadow','rgba(160,41,52,'+(e*.70).toFixed(3)+')');
     style.setProperty('--rift-shift',shift.toFixed(2)+'px');
     style.setProperty('--rift-return-shift',(-shift*.8).toFixed(2)+'px');
-    style.setProperty('--rift-skew',((gentle?0:burst*noise*e*.7)).toFixed(2)+'deg');
+    style.setProperty('--rift-skew',((gentle||burst<.16?0:noise*e*.65)).toFixed(2)+'deg');
     if(link) {
       const r=link.getBoundingClientRect();
       veil.style.setProperty('--rift-origin-x',(r.left+r.width/2)+'px');
@@ -342,7 +372,7 @@
     // A hesitant, intermittent typographic break: no new narrative is invented.
     if(description) {
       const shouldBreak=!gentle && p>.63 && hold>.5 && burst>.22;
-      const current=shouldBreak ? original.replace(/does not/i,'d̷o̴e̶s n̷o̶t') : original;
+      const current=shouldBreak ? original.replace(/does not/i,'■■■■■■■■') : original;
       if(description.textContent!==current) description.textContent=current;
     }
   }
@@ -352,13 +382,14 @@
     nextTear=now+700+Math.random()*1450;
     if(reduced.matches || stage===4 || energy<.2) return;
     burst=.6+Math.random()*.4; noise=Math.random()*2-1;
-    const anchor=link ? link.getBoundingClientRect() : {top:innerHeight/2};
+    const anchor=link ? link.getBoundingClientRect() : {top:innerHeight/2,left:innerWidth/2,width:0,height:0};
     strips.forEach((el,i)=>{
       const around=anchor.top+(Math.random()-.5)*innerHeight*.78;
       el.style.top=clamp(around,0,innerHeight-8)+'px';
       el.style.height=(1+Math.random()*(i===0?9:4))+'px';
       el.style.opacity=(energy*(.08+Math.random()*.25)).toFixed(3);
     });
+    if(energy>.37 && Math.random()<.72) deadPixels(anchor,energy);
     lastTear=now;
   }
   function frame(now) {
@@ -373,28 +404,55 @@
     if(energy<.002)energy=0;
     tear(now);
     burst*=Math.exp(-dt*2.8);
-    if(now-lastTear>270 || energy<.18) strips.forEach(el=>{el.style.opacity='0';});
+    if(now-lastTear>200 || energy<.18) {
+      strips.forEach(el=>{el.style.opacity='0';});
+      clearPixels();
+    }
     writeState(now,p);
     requestAnimationFrame(frame);
   }
   writeState(last,0);
   requestAnimationFrame(frame);
 
-  // Deliberately remove interface pieces only in the recursive copies.
-  // data-rift-remove contains a delay in seconds; the link itself is never removed.
+  // Metadata changes in-place, then remains visibly corrupted.
+  // This only touches leaf nodes in recursive copies, never the actual title.
   if(stage>0 && stage<4) {
+    const maskText=(element)=>{
+      if(!element || !element.isConnected || element.contains(link)) return;
+      element.textContent='■'.repeat(clamp(Math.round(element.textContent.trim().length*.58),3,18));
+      element.classList.add('rift-placeholder');
+    };
+    const metadata=Array.from(document.querySelectorAll(
+      '.forabg:not(.cursed-board) .lastpost time, .statistics strong, .rift-remnant'
+    )).filter(element=>!element.childElementCount);
+    for(const [i,element] of metadata.entries()) {
+      setTimeout(()=>maskText(element),1800+i*950);
+    }
+
+    // No interpolated opacity or collapsing heights. The element becomes
+    // a damaged, square-filled bitmap for a short beat, then vanishes
+    // in one DOM operation. Remaining rows immediately snap into place.
     for(const element of document.querySelectorAll('[data-rift-remove]')) {
       const delay=Number(element.dataset.riftRemove);
-      if(!Number.isFinite(delay)||delay<0)continue;
+      if(!Number.isFinite(delay)||delay<0||element.contains(link))continue;
       setTimeout(()=>{
+        if(!element.isConnected)return;
         if(element.contains(document.activeElement)&&link)link.focus();
         element.inert=true;
         element.setAttribute('aria-hidden','true');
-        element.style.maxHeight=element.getBoundingClientRect().height+'px';
-        requestAnimationFrame(()=>{
-          element.classList.add('rift-eroding');
-          setTimeout(()=>element.remove(),reduced.matches?750:3300);
-        });
+        if(reduced.matches) {element.remove();return;}
+        const rect=element.getBoundingClientRect();
+        element.setAttribute('data-rift-mask','■'.repeat(clamp(Math.floor(rect.width/15),3,27)));
+        element.classList.add('rift-blockout');
+        // One short, irregular blackout rather than a fade or a flash.
+        setTimeout(()=>{
+          const anchor=element.getBoundingClientRect();
+          element.remove();
+          if(!document.hidden) {
+            deadPixels(anchor,Math.max(.5,energy));
+            lastTear=performance.now();
+          }
+        },235+Math.random()*240);
       },delay*1000);
     }
   }

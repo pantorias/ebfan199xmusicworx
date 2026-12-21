@@ -85,22 +85,86 @@ body.rift-enabled .cursed-board {
   opacity: 0;
   background: linear-gradient(90deg, transparent 4%, #96282e80 23%, #500a10 49%, #bd354433 65%, transparent 94%);
   mix-blend-mode: screen;
-  transition: opacity 240ms ease;
+  transition: none !important;
 }
 .rift-strip:nth-of-type(2n) {
   background: repeating-linear-gradient(90deg, #7c212e90 0 23%, transparent 23% 38%, #a1424240 38% 54%, transparent 54% 100%);
 }
-/* A slow deletion changes layout only in the copies; no original files are changed. */
-body[data-rift-stage] .rift-eroding {
+/* Hard pixel faults, not animated overlays. */
+.rift-artifact {
+  position: fixed;
+  z-index: 998;
+  pointer-events: none;
+  overflow: hidden;
+  background: #030203;
+  color: #7f3339;
+  box-sizing: border-box;
+  box-shadow: 4px 4px 0 #1b080b, -4px 0 0 #050304;
+  font: 10px/12px 'Courier New', monospace;
+  white-space: nowrap;
+  transition: none !important;
+}
+.rift-artifact[hidden] { display: none !important; }
+.rift-artifact:nth-of-type(2n) {
+  box-shadow: 4px 0 0 #4d171b, 0 4px 0 #090507;
+}
+body[data-rift-stage] .rift-placeholder {
+  color: #a06366 !important;
+  text-shadow: 2px 0 #40191c !important;
+  font-family: 'Courier New', monospace !important;
+  letter-spacing: 0 !important;
+}
+/* Hold the damaged geometry for a fraction of a second. Deleting the
+   node then snaps everything below it into the new position. */
+body[data-rift-stage] .rift-blockout {
+  position: relative !important;
+  isolation: isolate;
   overflow: hidden !important;
-  opacity: 0 !important;
-  max-height: 0 !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  filter: blur(1.1px);
   pointer-events: none !important;
-  transform: translateX(5px) scaleY(.94);
-  transition: opacity 2.2s ease, max-height 3.2s ease, margin 3.2s ease, transform 2.2s ease, filter 2s ease !important;
+  transition: none !important;
+  animation: none !important;
+}
+body[data-rift-stage] .rift-blockout::after {
+  content: attr(data-rift-mask) !important;
+  display: flex !important;
+  align-items: center;
+  padding: 0 6px;
+  box-sizing: border-box;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 50 !important;
+  overflow: hidden !important;
+  opacity: 1 !important;
+  transform: none !important;
+  mix-blend-mode: normal !important;
+  background:
+    linear-gradient(90deg, transparent 0 9%, #110608 9% 34%, transparent 34% 82%, #301014 82% 86%, transparent 86%) 0 21% / 100% 4px no-repeat,
+    linear-gradient(90deg, #0a0405 0 24%, transparent 24% 56%, #391215 56% 63%, transparent 63%) 0 78% / 100% 5px no-repeat,
+    #030203 !important;
+  color: #7d4144 !important;
+  text-shadow: 3px 0 #260b0e !important;
+  font: bold 12px/1 'Courier New', monospace !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+/* Independent stage textures. The theme puts its original tile on html,
+   not body; overriding html also prevents it leaking into the final page.
+   :has applies before the deferred script; the data attribute is a fallback. */
+html[data-rift-stage="1"], html:has(body[data-rift-stage="1"]) {
+  background-image: url("./backgrounds/stage-1.png") !important;
+}
+html[data-rift-stage="2"], html:has(body[data-rift-stage="2"]) {
+  background-image: url("./backgrounds/stage-2.png") !important;
+}
+html[data-rift-stage="3"], html:has(body[data-rift-stage="3"]) {
+  background-image: url("./backgrounds/stage-3.png") !important;
+}
+html[data-rift-stage="4"], html:has(body[data-rift-stage="4"]) {
+  background-color: #000 !important;
+  background-image: url("./backgrounds/stage-4.png") !important;
 }
 body[data-rift-stage="1"] .cursed-board .cursed-description,
 body[data-rift-stage="2"] .cursed-board .cursed-description,
@@ -127,7 +191,7 @@ body[data-rift-stage="3"] .rift-remnant {
 }
 /* The final text is deliberately still and comfortably readable. */
 body[data-rift-stage="4"] {
-  background: #090608 !important;
+  background: transparent !important;
 }
 body[data-rift-stage="4"] .custom-site-wrapper {
   min-height: 76vh !important;
@@ -163,6 +227,5 @@ body[data-rift-stage="4"] .rift-exit {
   body.rift-enabled .forabg .lastpost span {
     transform: none !important;
   }
-  .rift-strip { display: none; }
-  body[data-rift-stage] .rift-eroding { transition: opacity .65s ease !important; transform: none; }
+  .rift-strip, .rift-artifact { display: none !important; }
 }
