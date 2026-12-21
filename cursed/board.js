@@ -304,10 +304,46 @@
   // destination, so the visitor emerges at the now-abandoned board.
   if(stage===4) {
     const exit=document.querySelector('a.rift-exit');
-    if(exit) exit.setAttribute('href','abandoned.html');
+    if(exit) exit.setAttribute('href','■■■■■■■.html');
     return;
   }
-  if(stage===5) return;
+  if(stage===5) {
+    // Keep the actual filename fixed. Only the fragment after # moves.
+    const tape = 'the_end_is_never_the_end_is_never_the_end_is_never_..._7f_00_..._never_knows_best_..._never_knows_best_..._';
+    const width = 28;
+    const stepMs = 235;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let offset = 0, timer = null;
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+    }
+    function advance() {
+      if (document.hidden || location.hash === '#start_here') return;
+      const frame = (tape+tape).slice(offset,offset+width);
+      try {
+        history.replaceState(history.state, '', '#' + frame);
+      } catch {
+        stop();
+        return;
+      }
+      offset = (offset + 1) % tape.length;
+    }
+    function resume() {
+      stop();
+      if (document.hidden || location.hash === '#start_here') return;
+      if (!motion.matches) timer = setInterval(advance,stepMs);
+      advance();
+    }
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('pagehide',stop);
+    window.addEventListener('pageshow',e=>{if(e.persisted)resume();});
+    window.addEventListener('hashchange',resume);
+    motion.addEventListener('change',resume);
+    resume();
+    return;
+  }
+
   body.classList.add('rift-enabled');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
