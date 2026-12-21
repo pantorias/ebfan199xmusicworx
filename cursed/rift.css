@@ -1,0 +1,168 @@
+/* Proximity corruption: scoped to the board index and the recursive copies. */
+body.rift-enabled {
+  --rift-energy: 0;
+  --rift-pane: #cbc39c;
+  --rift-edge: #6b6348;
+  --rift-link: #31639c;
+  --rift-title-shadow: transparent;
+  --rift-shift: 0px;
+  --rift-return-shift: 0px;
+  --rift-skew: 0deg;
+  --rift-tint: 0;
+  --rift-ghost: 0;
+}
+body.rift-enabled .custom-site-wrapper {
+  border-color: var(--rift-edge) !important;
+}
+body.rift-enabled .navbar,
+body.rift-enabled .forabg {
+  background-color: var(--rift-pane) !important;
+}
+body.rift-enabled .headerbar {
+  position: relative;
+  isolation: isolate;
+}
+body.rift-enabled .headerbar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--rift-tint);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, #330c15 3px 4px),
+    linear-gradient(110deg, #721320 0%, #2e0609a0 46%, transparent 78%);
+  mix-blend-mode: multiply;
+}
+body.rift-enabled .headerbar > .inner {
+  position: relative;
+  z-index: 1;
+  transform: translateX(var(--rift-shift)) skewX(var(--rift-skew));
+}
+body.rift-enabled .headerbar h1 {
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, var(--rift-return-shift) 0 var(--rift-title-shadow) !important;
+}
+body.rift-enabled .forabg:not(.cursed-board) a.forumtitle {
+  text-shadow: var(--rift-return-shift) 0 var(--rift-title-shadow) !important;
+}
+body.rift-enabled .forabg:not(.cursed-board) li.row:nth-child(odd) .list-inner {
+  transform: translateX(var(--rift-return-shift));
+}
+body.rift-enabled .forabg:not(.cursed-board) li.row:nth-child(even) .list-inner,
+body.rift-enabled .forabg:not(.cursed-board) .lastpost span {
+  transform: translateX(var(--rift-shift));
+}
+body.rift-enabled .cursed-board .cursed-link .cursed-core,
+body.rift-enabled .cursed-board .cursed-link:hover .cursed-core {
+  color: var(--rift-link) !important;
+}
+body.rift-enabled .cursed-description {
+  text-shadow: var(--rift-shift) 0 var(--rift-title-shadow);
+}
+body.rift-enabled .cursed-board {
+  box-shadow: 0 0 calc(var(--rift-energy) * 13px) rgb(121 19 28 / var(--rift-ghost));
+}
+
+/* Sparse screen-space tears. They are purely decorative and never intercept a click. */
+.rift-veil {
+  --rift-origin-x: 50vw;
+  --rift-origin-y: 50vh;
+  position: fixed;
+  inset: 0;
+  z-index: 997;
+  pointer-events: none;
+  opacity: var(--rift-ghost);
+  background:
+    radial-gradient(ellipse at var(--rift-origin-x) var(--rift-origin-y), transparent 19%, #25070d22 45%, #46061333 83%, #1a020a85),
+    repeating-linear-gradient(0deg, transparent 0 3px, #33101719 3px 4px);
+}
+.rift-strip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 998;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 4%, #96282e80 23%, #500a10 49%, #bd354433 65%, transparent 94%);
+  mix-blend-mode: screen;
+  transition: opacity 240ms ease;
+}
+.rift-strip:nth-of-type(2n) {
+  background: repeating-linear-gradient(90deg, #7c212e90 0 23%, transparent 23% 38%, #a1424240 38% 54%, transparent 54% 100%);
+}
+/* A slow deletion changes layout only in the copies; no original files are changed. */
+body[data-rift-stage] .rift-eroding {
+  overflow: hidden !important;
+  opacity: 0 !important;
+  max-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  filter: blur(1.1px);
+  pointer-events: none !important;
+  transform: translateX(5px) scaleY(.94);
+  transition: opacity 2.2s ease, max-height 3.2s ease, margin 3.2s ease, transform 2.2s ease, filter 2s ease !important;
+}
+body[data-rift-stage="1"] .cursed-board .cursed-description,
+body[data-rift-stage="2"] .cursed-board .cursed-description,
+body[data-rift-stage="3"] .cursed-board .cursed-description {
+  color: #a27478;
+}
+body[data-rift-stage="2"] .headerbar {
+  filter: saturate(.78) contrast(1.08);
+}
+body[data-rift-stage="3"] .headerbar {
+  filter: saturate(.54) contrast(1.2) brightness(.74);
+}
+body[data-rift-stage="3"] .custom-site-wrapper {
+  min-height: 78vh !important;
+}
+body[data-rift-stage="3"] .cursed-board {
+  margin-top: 2.4rem;
+}
+body[data-rift-stage="3"] .rift-remnant {
+  color: #6e454a;
+  font: 12px 'Courier New', monospace;
+  text-align: right;
+  margin-top: 3em;
+}
+/* The final text is deliberately still and comfortably readable. */
+body[data-rift-stage="4"] {
+  background: #090608 !important;
+}
+body[data-rift-stage="4"] .custom-site-wrapper {
+  min-height: 76vh !important;
+  border-color: #6d363d !important;
+  box-shadow: 4px 4px 0 #150709 !important;
+}
+body[data-rift-stage="4"] .rift-story {
+  box-sizing: border-box;
+  max-width: 730px;
+  margin: 8vh auto 6vh;
+  color: #d8c7c8;
+  border-left: 1px solid #783b42;
+  padding: .5rem 1.7rem 1.2rem;
+  font: 16px/1.9 'Courier New', monospace;
+  overflow-wrap: break-word;
+}
+body[data-rift-stage="4"] .rift-story p {
+  margin: 0 0 1.35em;
+}
+body[data-rift-stage="4"] .rift-exit-wrap {
+  max-width: 730px;
+  margin: 0 auto 3em;
+  padding: 0 1.7rem;
+}
+body[data-rift-stage="4"] .rift-exit {
+  margin-top: 3em;
+  color: #98595d;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.rift-enabled .headerbar > .inner,
+  body.rift-enabled .forabg .list-inner,
+  body.rift-enabled .forabg .lastpost span {
+    transform: none !important;
+  }
+  .rift-strip { display: none; }
+  body[data-rift-stage] .rift-eroding { transition: opacity .65s ease !important; transform: none; }
+}

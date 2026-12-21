@@ -266,3 +266,136 @@
   });
   requestAnimationFrame(frame);
 })();
+
+/* proximity and recursive erosion */
+(() => {
+  const body = document.body;
+  const link = document.querySelector('.cursed-link');
+  if (!body) return;
+  const stage = Number(body.dataset.riftStage || 0);
+  if (!link && !stage) return;
+  body.classList.add('rift-enabled');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+  const lerp = (a,b,t) => a+(b-a)*t;
+  const mix = (a,b,t) => 'rgb('+a.map((n,i)=>Math.round(lerp(n,b[i],clamp(t,0,1)))).join(',')+')';
+  const base = [0,.19,.39,.59,.23][stage] || 0;
+  let energy = base;
+  let pointer = null, focus = false, hold = 0;
+  let last = performance.now(), lastTear = 0, burst = 0, noise = 0;
+  let nextTear = last+600;
+  const strips = [];
+  const veil = document.createElement('div');
+  veil.className = 'rift-veil';
+  veil.setAttribute('aria-hidden','true');
+  body.append(veil);
+  for(let i=0;i<4;i++) {
+    const el=document.createElement('div');
+    el.className='rift-strip';
+    el.setAttribute('aria-hidden','true');
+    body.append(el); strips.push(el);
+  }
+
+  // Distance from the actual title; nothing physically moves its hit area.
+  function distance(p,r) {
+    const dx=Math.max(r.left-p.x,0,p.x-r.right);
+    const dy=Math.max(r.top-p.y,0,p.y-r.bottom);
+    return Math.hypot(dx,dy);
+  }
+  function proximity() {
+    if(!link) return 0;
+    if(focus) return 1;
+    if(!pointer) return 0;
+    const d=distance(pointer,link.getBoundingClientRect());
+    return Math.pow(1-clamp(d/255,0,1),1.65);
+  }
+  document.addEventListener('pointermove',e=>{pointer={x:e.clientX,y:e.clientY};},{passive:true});
+  document.addEventListener('pointerout',e=>{if(!e.relatedTarget)pointer=null;});
+  window.addEventListener('blur',()=>{pointer=null;focus=false;});
+  if(link) {
+    link.addEventListener('focus',()=>focus=true);
+    link.addEventListener('blur',()=>focus=false);
+  }
+  const description=document.querySelector('.cursed-description');
+  const original=description ? description.textContent : '';
+
+  function writeState(now,p) {
+    const style=body.style;
+    const e=energy;
+    const gentle=reduced.matches;
+    const shift=(stage===4||gentle) ? 0 : (Math.sin(now*.0016)*1.1+noise*burst*2.5)*e;
+    style.setProperty('--rift-energy',e.toFixed(3));
+    style.setProperty('--rift-pane',mix([203,195,156],[124,49,55],e*(stage===0?.32:.65)));
+    style.setProperty('--rift-edge',mix([107,99,72],[130,28,39],e*.94));
+    style.setProperty('--rift-link',mix([49,99,156],[179,47,58],e));
+    style.setProperty('--rift-tint',(e*(stage===0?.45:.68)).toFixed(3));
+    style.setProperty('--rift-ghost',(e*(stage===4?.13:.54)).toFixed(3));
+    style.setProperty('--rift-title-shadow','rgba(160,41,52,'+(e*.70).toFixed(3)+')');
+    style.setProperty('--rift-shift',shift.toFixed(2)+'px');
+    style.setProperty('--rift-return-shift',(-shift*.8).toFixed(2)+'px');
+    style.setProperty('--rift-skew',((gentle?0:burst*noise*e*.7)).toFixed(2)+'deg');
+    if(link) {
+      const r=link.getBoundingClientRect();
+      veil.style.setProperty('--rift-origin-x',(r.left+r.width/2)+'px');
+      veil.style.setProperty('--rift-origin-y',(r.top+r.height/2)+'px');
+    }
+    // A hesitant, intermittent typographic break: no new narrative is invented.
+    if(description) {
+      const shouldBreak=!gentle && p>.63 && hold>.5 && burst>.22;
+      const current=shouldBreak ? original.replace(/does not/i,'d̷o̴e̶s n̷o̶t') : original;
+      if(description.textContent!==current) description.textContent=current;
+    }
+  }
+
+  function tear(now) {
+    if(now<nextTear) return;
+    nextTear=now+700+Math.random()*1450;
+    if(reduced.matches || stage===4 || energy<.2) return;
+    burst=.6+Math.random()*.4; noise=Math.random()*2-1;
+    const anchor=link ? link.getBoundingClientRect() : {top:innerHeight/2};
+    strips.forEach((el,i)=>{
+      const around=anchor.top+(Math.random()-.5)*innerHeight*.78;
+      el.style.top=clamp(around,0,innerHeight-8)+'px';
+      el.style.height=(1+Math.random()*(i===0?9:4))+'px';
+      el.style.opacity=(energy*(.08+Math.random()*.25)).toFixed(3);
+    });
+    lastTear=now;
+  }
+  function frame(now) {
+    if(now-last<30) {requestAnimationFrame(frame);return;}
+    const dt=clamp((now-last)/1000,0,.1);
+    last=now;
+    const p=proximity();
+    hold=clamp(hold+dt*(p>.60?.8:-1.1),0,1);
+    const target=base+(1-base)*p*(.73+hold*.27);
+    const speed=target>energy?4.6:2.5;
+    energy=lerp(energy,target,1-Math.exp(-dt*speed));
+    if(energy<.002)energy=0;
+    tear(now);
+    burst*=Math.exp(-dt*2.8);
+    if(now-lastTear>270 || energy<.18) strips.forEach(el=>{el.style.opacity='0';});
+    writeState(now,p);
+    requestAnimationFrame(frame);
+  }
+  writeState(last,0);
+  requestAnimationFrame(frame);
+
+  // Deliberately remove interface pieces only in the recursive copies.
+  // data-rift-remove contains a delay in seconds; the link itself is never removed.
+  if(stage>0 && stage<4) {
+    for(const element of document.querySelectorAll('[data-rift-remove]')) {
+      const delay=Number(element.dataset.riftRemove);
+      if(!Number.isFinite(delay)||delay<0)continue;
+      setTimeout(()=>{
+        if(element.contains(document.activeElement)&&link)link.focus();
+        element.inert=true;
+        element.setAttribute('aria-hidden','true');
+        element.style.maxHeight=element.getBoundingClientRect().height+'px';
+        requestAnimationFrame(()=>{
+          element.classList.add('rift-eroding');
+          setTimeout(()=>element.remove(),reduced.matches?750:3300);
+        });
+      },delay*1000);
+    }
+  }
+})();
