@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en-gb">
+<head>
+<meta charset="utf-8">
+<meta content="IE=edge" http-equiv="X-UA-Compatible">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<title>ebfan199xmusicworx -</title>
+ 
+<!--
+	phpBB style name: prosilver
+	Based on style:   prosilver (this is the default phpBB3 style)
+	Original author:  Tom Beddard ( http://www.subBlue.com/ )
+	Modified by:
+-->
+
+
+
+<link href="styles/retro_tribute/theme/stylesheet.css" rel="stylesheet">
+<link rel="stylesheet" href="cursed/board.css">
+<script src="cursed/board.js" defer></script>
+</head>
+<body class="nojs notouch section-index ltr" id="phpbb" data-rift-stage="4">
+<div class="custom-site-wrapper">
+<div class="custom-forum-banner"></div>
+<div class="wrap" id="wrap">
+<a accesskey="t" class="top-anchor" id="top"></a>
+
+<a class="anchor" id="start_here"></a>
+<div class="page-body" id="page-body" role="main"><article class="rift-story" id="story-text"><!--YOUR STORY: replace the paragraph below with your text. Add more paragraphs using <p>...</p>.--><p>[Your text goes here.]</p></article><p class="rift-exit-wrap"><a class="rift-exit" href="■■■■■■■.html">board index</a></p></div>
+
+</div>
+<div>
+<a accesskey="z" class="anchor" id="bottom"></a>
+
+</div>
+
+
+
+
+</div><!-- archive-route-v1 -->
+<script>
+(() => {
+  const stage = Number(document.body.dataset.riftStage);
+  if (!(stage >= 1 && stage <= 4)) return;
+  // Change these four strings or the milliseconds per character here.
+  const tape = [
+    '',
+    'start0_____start0_____start0_____start0_____',
+    'start0___sta■t0___start0___st■rt0___',
+    's■a■t0___00_7f___■■■___the_end___',
+    'the_end_is_ne■er___the_■nd_is_never___■■■___'
+  ][stage];
+  const speed = [0, 980, 730, 480, 330][stage];
+  const width = [0, 8, 12, 16, 22][stage];
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let timer, offset = 0;
+  function stop() { clearInterval(timer); clearTimeout(timer); }
+  function advance() {
+    if (document.hidden || location.hash === '#start_here') return;
+    try {
+      history.replaceState(history.state, '', '#' + (tape+tape).slice(offset,offset+width));
+      offset = (offset+1)%tape.length;
+    } catch { stop(); }
+  }
+  function start() {
+    stop();
+    if (motion.matches || document.hidden || location.hash === '#start_here') return;
+    timer = setTimeout(() => {
+      timer = setInterval(advance, speed);
+      advance();
+    }, [0,4000,2200,1200,650][stage]);
+  }
+  document.addEventListener('visibilitychange',start);
+  window.addEventListener('pagehide',stop);
+  window.addEventListener('pageshow',e=>{if(e.persisted)start();});
+  window.addEventListener('hashchange',start);
+  motion.addEventListener('change',start);
+  start();
+})();
+</script>
+</body>
+</html>
