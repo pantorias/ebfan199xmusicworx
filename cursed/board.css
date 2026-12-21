@@ -6,14 +6,31 @@
   text-shadow: 1px 0 #645269, -1px 0 #47636b;
 }
 .cursed-board .cursed-link:hover { color: #d9d5ce !important; }
-.cursed-board .cursed-text { display: inline-block; animation: cursed-jitter .42s steps(1,end) infinite; }
-.cursed-board .cursed-trail {
-  position: absolute; left: 0; top: 0; pointer-events: none;
-  color: #8b8093; opacity: 0; animation: cursed-rise 1.8s linear infinite;
+.cursed-board .cursed-text {
+  display: inline-block; animation: cursed-jitter .42s steps(1,end) infinite;
 }
-.cursed-board .cursed-trail.second { animation-delay: -.9s; color: #65777c; }
+.cursed-board .cursed-letter {
+  display: inline-block; position: relative; width: 1ch;
+}
+.cursed-board .cursed-letter::before,
+.cursed-board .cursed-letter::after {
+  position: absolute; left: 0; width: 1ch; pointer-events: none;
+  white-space: pre; text-align: center; line-height: .82;
+  opacity: 0; font-weight: normal; text-shadow: none;
+}
+.cursed-board .trail-up::before {
+  content: attr(data-up); bottom: 0; color: #93849a;
+  animation: cursed-rise var(--rise-speed) linear var(--rise-delay) infinite;
+}
+.cursed-board .trail-down::after {
+  content: attr(data-down); top: 0; color: #7e9693;
+  animation: cursed-fall var(--fall-speed) linear var(--fall-delay) infinite;
+}
 .cursed-board .cursed-description { color: #77737d; }
 .cursed-board .forum_read { background-blend-mode: luminosity; }
+.cursed-board .topiclist, .cursed-board .row, .cursed-board .row-item, .cursed-board .list-inner {
+  overflow: visible !important;
+}
 @keyframes cursed-jitter {
   0%, 55%, 100% { transform: translate(0,0); }
   20% { transform: translate(1px,-1px); }
@@ -21,11 +38,18 @@
   75% { transform: translate(2px,0); }
 }
 @keyframes cursed-rise {
-  0% { opacity: .28; transform: translate(0,0); }
-  45% { opacity: .15; }
-  100% { opacity: 0; transform: translate(2px,-25px) scaleY(1.35); }
+  0% { opacity: 0; transform: translateY(-3px); }
+  14% { opacity: var(--ghost-alpha); }
+  65% { opacity: calc(var(--ghost-alpha) * .55); }
+  100% { opacity: 0; transform: translateY(calc(-1 * var(--travel))) scaleY(1.25); }
+}
+@keyframes cursed-fall {
+  0% { opacity: 0; transform: translateY(3px); }
+  14% { opacity: var(--ghost-alpha); }
+  65% { opacity: calc(var(--ghost-alpha) * .55); }
+  100% { opacity: 0; transform: translateY(var(--travel)) scaleY(1.2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursed-board .cursed-text { animation: none; }
-  .cursed-board .cursed-trail { display: none; }
+  .cursed-board .cursed-letter::before, .cursed-board .cursed-letter::after { display: none; }
 }
