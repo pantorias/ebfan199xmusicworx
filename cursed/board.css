@@ -18,7 +18,7 @@
   z-index: 2;
   white-space: nowrap;
   font-family: 'Courier New', monospace !important;
-  color: #a5a3b0 !important;
+  color: #31639c !important;
 }
 .cursed-board .cursed-text {
   display: inline-block;
@@ -30,11 +30,11 @@
   position: relative;
   display: inline-block;
   z-index: 2;
-  color: #c0b3bf;
+  color: #31639c;
   text-shadow: 1px 0 #463b46, -1px 0 #353b38, 0 0 4px #070507;
 }
 .cursed-board .cursed-link:hover .cursed-core {
-  color: #e1d5d6;
+  color: #ffcc00;
 }
 .cursed-board .cursed-core::before {
   content: "";
@@ -71,7 +71,9 @@
   color: #ad8f9f;
   opacity: .72;
   text-shadow: none;
-  mask-image: linear-gradient(to bottom,transparent, #000 25%, #000 75%,transparent);
+  /* Clear a narrow window over the actual title so its blue glyphs
+     remain visible instead of doubling with the diacritic layer. */
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 35%, transparent 42%, transparent 59%, #000 66%, #000 78%, transparent 100%);
 }
 .cursed-board .cursed-scab-glyph {
   position: absolute;

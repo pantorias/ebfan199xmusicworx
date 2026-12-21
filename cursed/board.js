@@ -10,6 +10,8 @@
     marksPerRoot: [125, 210],
     branchMarks: [52, 85],
     frameMs: 34,
+    scrambleMs: 110,     // timing of the Minecraft-like title substitution
+    scrambleChance: .64,
     // Restrained, diseased tones rather than the bright Matrix palette.
     colors: ['#c69aae', '#a6ba9f', '#bd9bb9', '#c3afa0', '#aa8da9']
   };
@@ -22,6 +24,8 @@
   const pick = a => a[randint(0, a.length - 1)];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const TAU = Math.PI * 2;
+  const obfuscated = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%?@&';
+  const visible = [...original];
 
   const core = document.createElement('span');
   core.className = 'cursed-core';
@@ -50,7 +54,7 @@
     slot.style.width = (100/chars.length)+'%';
     slot.textContent = stacked(char);
     scab.append(slot);
-    clusters.push({slot,char});
+    clusters.push({slot,char,index:i});
   });
   text.replaceChildren(core, canvas, scab);
 
@@ -224,12 +228,27 @@
     ctx.globalAlpha=1;
   }
 
-  let last=-Infinity, lastMutation=-Infinity;
+  // Only the title's monospace glyphs change. Root positions, mark sprites,
+  // and the slowly breathing tendrils remain independent and continuous.
+  function shuffleTitle() {
+    for(let i=0;i<visible.length;i++) {
+      if(original[i]===' ') continue;
+      if(Math.random()<settings.scrambleChance) {
+        visible[i]=Math.random()<.26 ? original[i] : pick(obfuscated);
+      }
+    }
+    core.textContent=visible.join('');
+  }
+
+  let last=-Infinity, lastMutation=-Infinity, lastScramble=-Infinity;
   function frame(now) {
     if(!motion.matches&&!document.hidden&&now-last>=settings.frameMs) {
       render(now/1000); last=now;
+      if(now-lastScramble>=settings.scrambleMs) {
+        shuffleTitle(); lastScramble=now;
+      }
       if(now-lastMutation>1900 && clusters.length) {
-        const c=pick(clusters); c.slot.textContent=stacked(c.char); lastMutation=now;
+        const c=pick(clusters); c.slot.textContent=stacked(visible[c.index]); lastMutation=now;
       }
     }
     requestAnimationFrame(frame);
@@ -239,8 +258,11 @@
   else window.addEventListener('resize',resize);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   motion.addEventListener('change',()=>{
-    if(motion.matches) ctx.clearRect(0,0,w,h);
-    else render(performance.now()/1000);
+    if(motion.matches) {
+      ctx.clearRect(0,0,w,h);
+      [...original].forEach((char,i)=>{visible[i]=char;});
+      core.textContent=original;
+    } else render(performance.now()/1000);
   });
   requestAnimationFrame(frame);
 })();
